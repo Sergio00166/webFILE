@@ -1,9 +1,9 @@
 # Code by Sergio00166
 
 from files_mgr import copy, delfile, handle_upload, mkdir, move
-from flask import redirect, render_template, request, session
 from functions import printerr, safe_path, validate_acl, isAdmin
-from functions import get_file_type, autoload_webpage
+from functions import get_file_type, autoload_webpage, _TO_POSIX
+from flask import redirect, render_template, request, session
 from send_file import send_dir, send_file
 from aml_parser import acl_mgm_engine
 from os.path import isfile
@@ -16,11 +16,13 @@ file_map = {
     "audio": audio,
     "photo": photo,
 }
-def path_handler(path, ACL, root, folder_size):
-
-    if path: validate_acl(path, ACL)
+def path_handler(path, ACL, root, user, folder_size):
     path = safe_path(path, root)
     get_mode = request.args.get("get", "")
+
+    # ACL uses relative path from root
+    rel_path = path[len(root):].translate(_TO_POSIX)
+    if rel_path: validate_acl(rel_path, ACL, user)
 
     if isfile(path):
         file_type = get_file_type(path)
@@ -40,14 +42,14 @@ def path_handler(path, ACL, root, folder_size):
                 headers["Content-Type"] = "text/plain; charset=utf8"
 
             elif file_type in file_map:
-                return file_map[file_type](path, root, file_type, ACL)
+                return file_map[file_type](path, ACL, root, user, file_type)
 
         if static: headers.update({"Cache-Control": "public, max-age=36000"})
         return send_file(path, headers=headers)
 
     else:
         if get_mode == "file":
-            return send_dir(path, root, ACL)
+            return send_dir(path, ACL, root, user)
 
         if not (json_mode := get_mode == "json"):
 
@@ -60,8 +62,8 @@ def path_handler(path, ACL, root, folder_size):
                 query = f"?{query}" if query else ""
                 return redirect(f"{request.path}/{query}")
 
-        return directory(path, root, folder_size, ACL, json_mode)
-
+        return directory(path, ACL, root, user, folder_size, json_mode)
+    
 
 def login(USERS):
     if request.method == "POST":

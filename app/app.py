@@ -1,7 +1,12 @@
 #Code by Sergio00166
 
+import gc
 from init import *
 last_acl_check = 0
+
+# Invalidate default
+@app.errorhandler(405)
+def err405(): return "", 405
 
 method_map = {
     "MOVE":   move,
@@ -31,11 +36,12 @@ explorer_methods = list(method_map.keys()) + ["GET"]
 @app.route('/', defaults={'path': ''}, methods=["GET"])
 @app.route("/<path:path>", methods=explorer_methods)
 def explorer(path):
+    user = session.get("user", "DEFAULT")
     try:
         if request.method in method_map:
-            return method_map[request.method](path, ACL, root, error_file)
+            return method_map[request.method](path, ACL, root, user, error_file)
 
-        return path_handler(path, ACL, root, folder_size)
+        return path_handler(path, ACL, root, user, folder_size)
 
     except Exception as e:
         return error(e, error_file)
@@ -74,6 +80,9 @@ def static(path):
     except Exception as e:
         return error(e, error_file)
 
+
+# Optimize a bit the GC
+gc.collect(); gc.freeze()
 
 # Run internal server for testing
 if __name__=="__main__":
