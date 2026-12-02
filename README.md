@@ -1,12 +1,18 @@
-# Web Server with Custom Video & Audio Player
+# webFILE
 
-A lightweight Python-based HTTP file server.  
-Custom video and audio players and a custom photo viewer
-Supports ACL‑based access control, uploads, and file operations.
+### Lightweight self-hosted remote file access
+
+A lightweight Python-based web server designed for remote access to files over the internet.
+
+Unlike full cloud platforms, webFILE focuses on simplicity, low resource usage, and direct filesystem access. It provides a minimalist web interface for browsing, streaming, uploading, downloading, and managing files without requiring a database or complex infrastructure.
+
+Features include multimedia playback, ACL-based permissions, uploads, file management, and plugin support.
 
 ---
 
 ## Table of Contents
+
+- [Why webFILE?](#why-webfile)
 - [Features](#features)
   - [Overview](#overview)
   - [Multimedia Streaming](#multimedia-streaming)
@@ -28,136 +34,230 @@ Supports ACL‑based access control, uploads, and file operations.
 
 ---
 
+## Why webFILE?
+
+- Lightweight and resource-efficient.
+- Direct filesystem access.
+- No database required.
+- Multimedia streaming support.
+- Fine-grained ACL permissions.
+- Plugin-based customization.
+- Designed for self-hosting.
+- Minimalist interface focused on file access.
+
+---
+
 ## Features
 
 ### Overview
-This service exposes a filesystem directory over HTTP, enabling:
-- **File operations**: copy/move, rename, upload, create, delete.
-- **Streaming**: browser‑native playback using HTTP 206 partial content. No transcoding, no extra overhead.
-- **Access control** via in‑memory hashmap‑based ACLs (read/write/deny per resource and user).
-- Detects mount points and adjusts directory type (and icon) accordingly.
-- Fast client-side rendering for directory listing.
-- Fast directory listing with intelligent caching.
-- Fast recursive directory size calculation (recursion disabled by default).
+
+webFILE anscoding.
+- User and ACL-based access control.
+- Fast client-side explorer rendering.
+- Intelligent directory listing caching.
+- Automatic mount-point detection.
+- Optional recursive directory size calculation.
 
 ### Multimedia Streaming
-- Uses only browser native codecs.
-- Custom metadata and subtitle cache to reduce `ffmpeg` calls.
-- Switch audio tracks directly in the browser (requires experimental Web Platform Features).
-- SSA/ASS subtitle support via `JASSUB` on the client.
-- On‑demand SSA/ASS → WebVTT conversion when JASSUB fails or is unavailable.
+
+- Streams media using browser-native codecs.
+- Metadata and subtitle caching minimizes `ffmpeg` invocations.
+- Switch audio tracks directly in the browser (requires Experimental Web Platform Features).
+- SSA/ASS subtitle support through `JASSUB`.
+- On-demand SSA/ASS → WebVTT conversion when JASSUB is unavailable.
 - Extracts embedded subtitles and chapter data from `.mkv`, `.mp4`, and similar formats.
-- Auto‑loads external `.mks` subtitles matching the video basename.
+- Automatically discovers matching external `.mks` subtitle files.
+- Custom video, audio, and photo viewers.
 
 ### ACL & User Management
-- Managed by `aclmgr.py` in the `scripts/` directory.
-- Also accesible from web-console from the endpoint `/srv/console`.
-- ACLs define per‑path and per user permissions, read-only, read and write or deny access.
-- User accounts stored in JSON, configured via `USERS_FILE`.
-- ACL rules stored in JSON, configured via `ACL_FILE`.
-- Both files are loaded into RAM as static hashmaps for performance.
-- The default user (not logged in) is `DEFAULT`.
-- See [aclmgr documentation](scripts/aclmgr.md).
 
+- Managed through `aclmgr.py` in the `scripts/` directory.
+- Also accessible from the web console at `/srv/console`.
+- ACLs support per-user and per-path permissions:
+  - Read-only
+  - Read and write
+  - Deny access
+- User accounts are stored in JSON files configured through `USERS_FILE`.
+- ACL definitions are stored in JSON files configured through `ACL_FILE`.
+- ACLs and user data are loaded into memory for fast access.
+- The default unauthenticated user is `DEFAULT`.
+- See the scripts/aclmgr.md.
+
+---
 
 ## Setup
 
 ### Requirements
 
 #### Server-side
+
 ```bash
 pip install -r requirements.txt
 ```
-- Install `ffmpeg` at the system level for video playback support.
-- A `Redis` server is required for session storage and other caching.
+
+Additional requirements:
+
+- `ffmpeg` must be installed system-wide for multimedia support.
+- A `Redis` server is required for session storage and caching.
 
 #### Client-side
-- The web interface requires a modern browser (2021 or newer).
-- If you're using something ancient—like a 2018 relic that hasn’t seen an update in half a decade, expect broken styles and layout quirks.
+
+- A modern browser released in 2021 or later is recommended.
+- Older browsers may experience rendering or compatibility issues.
 
 ### Configuration
-Configure via environment variables:
 
-| Variable        | Required | Default         | Description                |
-|-----------------|----------|-----------------|----------------------------|
-| SERVE_PATH      | Yes      | -               | Directory to serve.        |
-| ERRLOG_FILE     | No       | data/error.log  | Server error log.          |
-| ACL_FILE        | No       | data/acl.json   | ACL rules file.            |
-| USERS_FILE      | No       | data/users.json | User accounts file.        |
-| SHOW_DIRSIZE    | No       | False           | Display directory sizes.   |
-| REDIS_PORT      | No       | 6379            | Redis port.                |
-| REDIS_ADDR      | No       | 127.0.0.1       | Redis host address.        |
-| REDIS_UNIX_SOCK | No       | -               | Redis Unix Sock path       |
-| SECRET_KEY      | No       | Auto-generated  | Secret key                 |
+Configure webFILE through environment variables:
+
+| Variable | Required | Default | Description |
+|-----------|----------|----------|-------------|
+| SERVE_PATH | Yes | - | Directory to serve |
+| ERRLOG_FILE | No | data/error.log | Error log file |
+| ACL_FILE | No | data/acl.json | ACL configuration |
+| USERS_FILE | No | data/users.json | User database |
+| SHOW_DIRSIZE | No | False | Display directory sizes |
+| REDIS_PORT | No | 6379 | Redis port |
+| REDIS_ADDR | No | 127.0.0.1 | Redis host |
+| REDIS_UNIX_SOCK | No | - | Redis Unix socket path |
+| SECRET_KEY | No | Auto-generated | Session signing key |
 
 ### Running the Server
-**Development** (Flask builtin, `127.0.0.1:8000`):
+
+For development and testing:
+
 ```bash
 python3 app.py
 ```
 
-**Production** (WSGI, e.g., Gunicorn):
+For production deployments, use a WSGI server such as Gunicorn or Granian:
+
 ```bash
 gunicorn -b 127.0.0.1:8000 app:app -w $(nproc) -t 900
 ```
 
-**Extra**
-The compress.py script inside scripts dir can be used to minify frontend files and compress the static files.
-To use the compression part of the script the brotli tool must be installed systemwide.
+### Frontend Compression
+
+The `scripts/compress.py` utility can:
+
+- Minify frontend assets.
+- Compress static files.
+
+For Brotli compression support, install the `brotli` command-line tool system-wide.
 
 ### Important
-For production always set the SECRET_KEY, otherwise multi-worker setup will break.  
-When deploying with Gunicorn, set an appropriate timeout (`-t`).  
-For long‑running file operations such as large downloads or uploads, use a timeout of 30 minutes to 2 hours to prevent premature termination.   
-When using NGINX as a reverse proxy, disable post‑buffering and increase proxy_read_timeout to ensure long operations are not interrupted.   
+
+> [!WARNING]
+> For multi-worker deployments, always set `SECRET_KEY` explicitly.
+>
+> Large uploads, downloads, and archive generation may require timeouts between 30 minutes and 2 hours depending on file size.
+>
+> When using NGINX as a reverse proxy, disable request buffering/post-buffering and increase `proxy_read_timeout` to avoid interruptions during long-running operations.
 
 ---
 
 ## Usage
 
 ### Endpoints
-This server has no general‑purpose endpoints; everything is path‑based with optional query modifiers.  
-The entire `/srv/` namespace is reserved for server functionality.  
-No part of `/srv/` can be used as a folder name in the root directory.  
-Static files are served from `/srv/static`.
 
-#### Authentication
-- `GET /srv/login?redirect=encoded_url` → Returns login page, redirecting after successful login or exit.
-- `POST /srv/login` → Authenticates using `username` and `password` (form data).
-- `GET /srv/logout` → Logs out and ends the current session.
+webFILE follows a path-based design rather than a traditional REST API. Most operations are performed directly on filesystem paths using query modifiers.
 
-Responses (for API usage):
-- `200` → login successful / logout acknowledged.
-- `401` → invalid credentials or not logged in.
+The `/srv/` namespace is reserved for internal server functionality and cannot be used as a directory name inside the served filesystem.
 
-#### File Access
-- `GET /path?get=file` → Always returns the file or its file representation.
-  - Regular files: returned directly.
-  - Directories: returned as a TAR archive.
-  - Useful for bypassing the player page for audio/video.
+Static assets are available under `/srv/static`.
 
-- `GET /path?get=static` → Returns the file as a static asset.
-  - Applies **only to files**.
-  - Overrides the server’s custom MIME handling.
-  - Uses the same cache headers as `/srv/static/`.
-  - Intended for plugin usage.
+### Authentication
 
-#### Video Access
-- `GET /videopath?get=info` → Provides chapter data, subtitle track details, and adjacent track filenames as JSON.
-- `GET /videopath?get=subs_ssa&id=x` → Returns subtitle track `x` in SSA format.
-- `GET /videopath?get=subs_vtt&id=x` → Returns subtitle track `x` in VTT format (legacy).
+- `GET /srv/login?redirect=encoded_url`
+  - Return the login page.
+  - Redirect after successful login or cancellation.
 
-#### Directory Listings as JSON
-- `GET /dir_path?get=json` → Retrieve directory listings in JSON format.
-- Works **only for directories**.
-- Used mainly on main explorer and plugins.
+- `POST /srv/login`
+  - Authenticate using `username` and `password`.
 
-**Behavior:**
-- Results follow the server’s default order.
-- Valid `type` values: `disk`, `directory`, `text`, `file`.
-- Additional types defined in `app/file_types.json`.
+- `GET /srv/logout`
+  - End the current session.
 
-**Example response for `/`:**
+Response codes useful for API consumers:
+
+- `200` → Login successful or logout acknowledged.
+- `401` → Invalid credentials or authentication required.
+
+### File Access
+
+#### Download or retrieve content
+
+```text
+GET /path?get=file
+```
+
+Always returns the file representation:
+
+- Regular files are sent directly.
+- Directories are returned as a TAR archive.
+- Useful for bypassing the multimedia player pages.
+
+#### Static file mode
+
+```text
+GET /path?get=static
+```
+
+- Available only for files.
+- Disables custom MIME handling.
+- Uses the same caching policy as `/srv/static`.
+- Primarily intended for plugins.
+
+### Video Access
+
+#### Media information
+
+```text
+GET /videopath?get=info
+```
+
+Returns:
+
+- Chapter information.
+- Subtitle track metadata.
+- Previous and next media files.
+
+#### Subtitle extraction
+
+```text
+GET /videopath?get=subs_ssa&id=x
+```
+
+Returns subtitle track `x` in SSA format.
+
+```text
+GET /videopath?get=subs_vtt&id=x
+```
+
+Returns subtitle track `x` in WebVTT format.
+
+### Directory Listings as JSON
+
+```text
+GET /directory?get=json
+```
+
+Returns a JSON directory listing.
+
+- Available only for directories.
+- Used by the main explorer and plugins.
+
+Behavior:
+
+- Results follow the server's default sorting order.
+- Valid built-in types are:
+  - `disk`
+  - `directory`
+  - `text`
+  - `file`
+- Additional types can be defined in `app/file_types.json`.
+
+Example response:
+
 ```json
 [
   {
@@ -182,31 +282,42 @@ Responses (for API usage):
 ```
 
 ### Other HTTP Methods
-The server internally uses a subset of WebDAV methods for file/folder operations.     
-**Note:** This is not full WebDAV support, these methods are used internally only.    
-**Note:** Destination header must be always URL encoded in order to support UTF8    
 
-| Method | Action performed           |
-|--------|----------------------------|
-| DELETE | Delete a file or folder    |
-| MKCOL  | Create a new folder        |
-| MOVE   | Rename or move an item     |
-| COPY   | Duplicate a file or folder |
-| PUT    | Upload a file              |
+webFILE internally uses a subset of WebDAV methods for file and directory operations.
+
+> [!NOTE]
+> This is not a full WebDAV implementation.
+>
+> The `Destination` header must be URL-encoded to support UTF-8 paths.
+
+| Method | Action |
+|----------|----------|
+| DELETE | Delete a file or directory |
+| MKCOL | Create a directory |
+| MOVE | Move or rename an item |
+| COPY | Copy a file or directory |
+| PUT | Upload a file |
 
 ### HTML vs .web Extensions
+
 - `.html` files are treated as plain text.
-- `.web` files are recognized as HTML pages.
-- Placing `index.web` in any folder auto‑loads that page instead of the default listing.
-- .web files are static, server sends them raw without any server-side processing.
-- Disable with `?get=default` to show the file listing page.
+- `.web` files are treated as HTML pages.
+- `index.web` automatically replaces the default directory listing.
+- `.web` files are served as static files without server-side processing.
+- Use `?get=default` to bypass `index.web` and display the normal file listing.
 
 ### Official Plugins
-Plugins allow creation of new pages and customization of the frontend GUI by dropping `.web` extensions into served directories.  
-Available at: [webFILE-plugins](https://github.com/Sergio00166/webFILE-plugins)
+
+Plugins allow custom pages and interface extensions by placing `.web` files inside served directories.
+
+Repository:
+
+https://github.com/Sergio00166/webFILE-plugins
 
 ---
 
 ## License
-Distributed under the GPLv3 License. See `LICENSE` for details.
 
+Distributed under the GPLv3 License.
+
+See the `LICENSE` file for details.
