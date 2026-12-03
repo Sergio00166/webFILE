@@ -149,9 +149,7 @@ For Brotli compression support, install the `brotli` command-line tool system-wi
 > [!WARNING]
 > For multi-worker deployments, always set `SECRET_KEY` explicitly.
 >
-> Large uploads, downloads, and archive generation may require timeouts between 30 minutes and 2 hours depending on file size.
->
-> When using NGINX as a reverse proxy, disable request buffering/post-buffering and increase `proxy_read_timeout` to avoid interruptions during long-running operations.
+> To prevent unexpected interruptions during large uploads or long file operations, set the timeout to at least 30 minutes.
 
 ---
 
@@ -249,12 +247,8 @@ Returns a JSON directory listing.
 Behavior:
 
 - Results follow the server's default sorting order.
-- Valid built-in types are:
-  - `disk`
-  - `directory`
-  - `text`
-  - `file`
-- Additional types can be defined in `app/file_types.json`.
+
+- File types and extension lists are defined in app/file_types.json. Built-in types: disk, directory, and file/text (used as fallback).
 
 Example response:
 
