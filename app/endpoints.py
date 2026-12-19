@@ -20,9 +20,10 @@ def path_handler(path, ACL, root, user, folder_size):
     path = safe_path(path, root)
     get_mode = request.args.get("get", "")
 
-    # ACL uses relative path from root
+    # Check ACL for path but still allow root
     rel_path = path[len(root):].translate(_TO_POSIX)
-    if rel_path: validate_acl(rel_path, ACL, user)
+    if rel_path and not validate_acl(rel_path, ACL, user):
+        raise PermissionError
 
     if isfile(path):
         file_type = get_file_type(path)

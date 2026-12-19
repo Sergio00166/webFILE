@@ -11,16 +11,26 @@ from flask import session
 cache = setup_cache(2)
 
 def get_folder_content(folder_path, ACL, root, user, folder_size):
+    # IMPORTANT: skipRecursion is a performance hack intended for
+    # large directory listings, therefore parent must be checked
+    # before ensuring it has permissions and allows inheritance.
+    # Root is excluded by design
+
     data = list_folder(folder_path, root, folder_size, getmtime(folder_path))
     rel_path = folder_path[len(root):].translate(_TO_POSIX)
-    rel_path = f"{rel_path}/" if rel_path else "/"
+
+    if (skipRecursion := bool(rel_path)):
+        if (acl_path := ACL.get(rel_path)) and (acl_entry := acl_path.get(user)):
+            skipRecursion = acl_entry["inherit"]
+
     return [
         x for x in data
         if validate_acl(
-            f'{rel_path}{x["name"]}',
-            ACL, user, retBool=True
+            f'{rel_path}/{x["name"]}',
+            ACL, user, False, skipRecursion
         )
     ]
+
 
 @cache.cached("parent_mtime", TTL=120)
 def list_folder(folder_path, root, folder_size, parent_mtime):

@@ -1,11 +1,11 @@
 # Code by Sergio00166
 
+from functions import validate_acl, autoload_webpage, _TO_POSIX
 from video import get_tracks, get_chapters, get_subtitles
 from video import external_subs, check_ffmpeg_installed
 from flask import render_template, request, Response
 from urllib.parse import quote as encurl
 from listing import get_folder_content
-from functions import autoload_webpage
 from os.path import basename, dirname
 from random import choice
 from msgspec import json
@@ -20,14 +20,21 @@ def get_filepage_data(
 ):
     idx = file_path.rfind(sep)
     folder, name = file_path[:idx], file_path[idx + 1:]
+    
+    # Its needed to check the parent as the listing
+    # ACL checks expects parent to have permissions
+    # Root is excluded by design
+    rel_path = folder[len(root):].translate(_TO_POSIX)
+    if rel_path and not validate_acl(rel_path, ACL, user):
+        raise PermissionError
 
     content = get_folder_content(folder, ACL, root, user, False)
     files = [x["name"] for x in content if x["type"] == filetype]
     path_index = files.index(name)
 
     if len(files) == 1:
-        if not random: return "", "", name
-        else: return "", "", name, ""
+        if random: return "", "", name, ""
+        else:      return "", "", name
 
     next_fallback = "" if no_goto_start else files[0]
     prev_fallback = "" if no_goto_start else files[-1]

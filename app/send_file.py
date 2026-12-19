@@ -74,7 +74,8 @@ def safe_calc_tar_size(directory, ACL, root, user):
     size = 0
     for fullpath, st in iter_files(directory):
         rel_path = fullpath[len(root):].translate(_TO_POSIX)
-        validate_acl(rel_path, ACL, user)
+        if not validate_acl(rel_path, ACL, user):
+            raise PermissionError
 
         size += len(create_tar_header(fullpath[root_len:], st))
         size += st.st_size + ((512 - (st.st_size % 512)) % 512)

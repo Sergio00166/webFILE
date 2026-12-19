@@ -22,9 +22,9 @@ def check_recursive(path, ACL, root, user, write=False):
 
             if access(item_path, mode):
                 item_path = item_path[len(root):].translate(_TO_POSIX)
-                validate_acl(item_path, ACL, user, write)
-            else:
-                raise PermissionError
+                if not validate_acl(item_path, ACL, user, write):
+                    raise PermissionError
+            else:   raise PermissionError
 
 
 def check_rec_chg_parent(path, ACL, root, user, new_parent):
@@ -39,7 +39,8 @@ def check_rec_chg_parent(path, ACL, root, user, new_parent):
             rel_path = item_path.split("/")[parent:]
             item_path = "/".join(new_parent + rel_path)
 
-            validate_acl(item_path, ACL, user, True)
+            if not validate_acl(item_path, ACL, user, True):
+                raise PermissionError
 
 
 def move(path, ACL, root, user, error_file):
@@ -59,7 +60,8 @@ def handle_upload(path, ACL, root, user, error_file):
     try:
         path = safe_path(path, root, True)
         rel_path = path[len(root):].translate(_TO_POSIX)
-        validate_acl(rel_path, ACL, user, True)
+        if not validate_acl(rel_path, ACL, user, True):
+            raise PermissionError
 
         if not exists(dirname(path)): raise FileNotFoundError
         if exists(path): raise FileExistsError
@@ -83,7 +85,8 @@ def mkdir(path, ACL, root, user, error_file):
         parent_dir = dirname(full_path)
 
         rel_path = full_path[len(root):].translate(_TO_POSIX)
-        validate_acl(rel_path, ACL, user, True)
+        if not validate_acl(rel_path, ACL, user, True):
+            raise PermissionError
 
         if not exists(parent_dir): raise FileNotFoundError
         elif   exists(full_path):  raise FileExistsError
@@ -103,7 +106,8 @@ def delfile(path, ACL, root, user, error_file):
     try:
         path = safe_path(path, root)
         rel_path = path[len(root):].translate(_TO_POSIX)
-        validate_acl(rel_path, ACL, user, True)
+        if not validate_acl(rel_path, ACL, user, True):
+            raise PermissionError
 
         if isdir(path):
             check_recursive(path, ACL, root, user, True)
@@ -120,12 +124,15 @@ def delfile(path, ACL, root, user, error_file):
 def mvcp_worker(path, destination, ACL, root, user, error_file, mv):
     try:
         path = safe_path(path, root)
-        rel_path = path[len(root):].translate(_TO_POSIX)
-        validate_acl(rel_path, ACL, user, mv)
-
         destination = safe_path(destination, root, True)
+
+        rel_path = path[len(root):].translate(_TO_POSIX)
+        if not validate_acl(rel_path, ACL, user, mv):
+            raise PermissionError
+
         rel_dest = destination[len(root):].translate(_TO_POSIX)
-        validate_acl(rel_dest, ACL, user, True)
+        if not validate_acl(rel_dest, ACL, user, True):
+            raise PermissionError
 
         if exists(destination): raise FileExistsError
 

@@ -11,7 +11,7 @@ from flask import Flask, request, session
 from redis import ConnectionPool, Redis, UnixDomainSocketConnection
 
 from functions import printerr, safe_path, _TO_POSIX
-from functions import load_userACL, validate_acl
+from functions import load_userACL
 from send_file import send_file
 from endpoints import *
 

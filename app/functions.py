@@ -77,26 +77,29 @@ def load_userACL(USERS, ACL, users_file, acl_file):
     ACL.clear();     ACL.update(acl_data)
 
 
-def validate_acl(path, ACL, user, write=False, retBool=False):
-    askd_perm = 2 if write else 1
-    prop = False
+def validate_acl(path, ACL, user, write=False, skipRecursion=False):
+    # IMPORTANT: skipRecursion is a performance hack intended for
+    # large directory listings, therefore parent must be checked
+    # before ensuring it has permissions and allows inheritance.
+
+    askd_perm, prop = (2 if write else 1), False
 
     while True:
         # Check if there is a rule for it
         if (acl_path := ACL.get(path)) and (values := acl_path.get(user)):
-            if not values["inherit"] and prop:  break
+            if not values["inherit"] and prop: break
 
             if values["access"] < askd_perm: break
-            else: return True if retBool else None
+            else: return True
 
+        if skipRecursion: return True
         # Check if on top and break loop
         if path == "/":  break
         # Goto parent directory
         path = path[:path.rfind("/") or 1]
         prop = True  # Flag
 
-    if retBool: return False
-    raise PermissionError
+    return False
 
 
 def printerr(e, log_path, override_msg=None):
