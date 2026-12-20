@@ -139,7 +139,11 @@ async function initializePlayer(reset=false) {
     const title = window.location.pathname.split("/").pop();
     document.title = decodeURIComponent(title);
 
-    const data = await fetch("?get=info").then(res => res.json());
+    const data = await fetch("?get=info")
+      .then(res => res.json())
+      .catch(() => alert("Failed to load video info"));
+
+    if (!data) return;
     ISO_codes  = await ISO_codes_promise;
     ({ next, prev, chapters } = data);
 

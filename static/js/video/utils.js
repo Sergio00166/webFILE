@@ -7,7 +7,7 @@
 async function createAssSubtitleWorker(subtitleUrl) {
     const response = await fetch(subtitleUrl);
     if (!response.ok) {
-        alert("Cannot load subtitle [normal mode]");
+        alert("Failed to load subtitle [normal mode]");
         return;
     }
     return new JASSUB({
@@ -30,7 +30,7 @@ function loadWebVttSubtitles(subtitleUrl) {
     trackElement.src = subtitleUrl;
     trackElement.default = true;
     trackElement.onerror = () => {
-        alert("Cannot load subtitle [legacy mode]");
+        alert("Failed to load legacy subtitle");
     };
     video.appendChild(trackElement);
     trackElement.mode = "showing";

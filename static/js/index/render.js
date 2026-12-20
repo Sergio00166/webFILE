@@ -38,9 +38,15 @@ const timeFormatter = new Intl.DateTimeFormat("en-GB", {
 });
 
 function getJSON() {
-    return fetch("?get=json")
-      .then(res => res.json())
-      .catch(() => location.reload());
+    // Server replies with a valid json or 
+    // HTML error when running in a browser
+    const headers = {"Accept": "text/html"};
+    return fetch("?get=json", {headers: headers})
+      .then(async res => {
+          if (res.ok) return [await res.json(), false];
+          else        return [await res.text(),  true];
+      })
+      .catch(() => [null, true]);
 }
 
 function escapeHTML(str) {
@@ -93,8 +99,15 @@ async function renderFolder(useCache = false) {
     if (useCache && cache[0] === path) {
         data = cache[1];
     } else {
+        [data, err] = await getJSON();
+        if (err) {
+            // Server replies with a valid json or 
+            // HTML error when running in a browser
+            if (data) document.body.parentElement.innerHTML = data;
+            else      alert("Failed to fetch directory listing");
+            return; // Do not continue
+        }
         cache[0] = path;
-        data = await getJSON();
         cache[1] = data;
     }
     data = sortContents(data, sort_mode);

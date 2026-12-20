@@ -2,8 +2,9 @@
 
 body {
     margin: 0;
-    height: 80vh;
-    height: 80dvh;
+    height: 90vh;
+    height: 90dvh;
+    padding: 0 16px;
     color: #e5e5e5;
     background: #141414;
     text-align: center;
@@ -18,13 +19,21 @@ body {
 }
 h1 {
     margin: 0;
-    font-size: 64px;
+    color: #ff6b3a;
+    font-size: 90px;
+    letter-spacing: 3px;
+}
+h2 {
+    margin: 0;
     color: #ff6b4a;
+    line-height: 1;
+    font-size: 60px;
     letter-spacing: 1px;
+    overflow-wrap: break-word;
 }
 p {
-    color: #a0a0a0;
-    margin: 12px 0 30px;
+    color: #ccc;
+    margin: 10px 0 24px;
 }
 a {
     line-height: 1;
@@ -40,6 +49,11 @@ a {
 a:hover {
     background: #ff6b4a;
     color: #141414;
+}
+
+@media (max-width: 300px) {
+    h1 { font-size: 70px; }
+    h2 { font-size: 40px; }
 }
 
  

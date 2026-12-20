@@ -88,8 +88,8 @@ button {
 @media (max-width: 300px) {
     .container {
         padding: 10px;
-        padding-top: 16px;
-        padding-bottom: 20px;
+        padding-top: 14px;
+        padding-bottom: 14px;
     }
     #error {
         word-break: break-all;

@@ -94,7 +94,7 @@ def get_chapters(file):
     return ffmpeg_get_chapters(file, inode, st.st_size, st.st_mtime)
 
 
-def get_codec(source,index):
+def get_codec(source, index):
     return "ass" if run([
         "ffprobe", "-v", "quiet",
         "-select_streams", f"s:{index}",
@@ -104,7 +104,7 @@ def get_codec(source,index):
     ).stdout.decode().strip() in ("ssa","ass") else "webvtt"
 
 
-def get_subtitles(index,file,legacy):
+def get_subtitles(index, file, legacy):
     # Set invalidator and call it
     file = external_subs(file)
     st = stat(file)

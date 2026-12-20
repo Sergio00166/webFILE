@@ -25,7 +25,8 @@
         <link rel="stylesheet" href="/srv/static/css/error.css">
     </head>
     <body>
-        <h1>{{ code }} {{ messages[code].name }}</h1>
+        <h1>{{ code }}</h1>
+        <h2>{{ messages[code].name }}</h2>
         <br><p>{{ messages[code].text }}</p>
 
         {%- set is_dir = request.path.endswith('/') -%}
